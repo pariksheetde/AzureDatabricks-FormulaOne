@@ -179,4 +179,6 @@ results_final_df.write.mode("append").partitionBy("race_id").format("parquet").s
 
 # COMMAND ----------
 
+# DBTITLE 1,Confirm Successful Completion of Incremental Results Lo ...
 dbutils.notebook.exit("INCREMENTAL LOAD FOR RESULTS HAS BEEN LOADED SUCCESSFULLY")
+

@@ -85,7 +85,7 @@ print(f"Number of Records Read {drivers_df.count()}")
 
 # COMMAND ----------
 
-# DBTITLE 1,- Transform and Enrich Drivers Data with New Columns
+# DBTITLE 1,Transform and Enrich Drivers Data with New Columns
 
 from pyspark.sql.functions import col, current_timestamp, lit, concat
 
@@ -176,3 +176,4 @@ drivers_final_df.write.mode("overwrite").format("parquet").saveAsTable("f1_incre
 
 # DBTITLE 1,Exit Notebook After Successful Incremental Load for Dri ...
 dbutils.notebook.exit("INCREMENTAL LOAD FOR DRIVERS HAS BEEN LOADED SUCCESSFULLY")
+
