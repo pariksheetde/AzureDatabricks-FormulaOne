@@ -1,6 +1,6 @@
 # Databricks notebook source
 # DBTITLE 1,Import Configuration File
-# MAGIC %run "../9.Includes/1.config" 
+# MAGIC %run "../09.Includes/1.config" 
 
 # COMMAND ----------
 
@@ -50,7 +50,7 @@ print(raw_path)
 # COMMAND ----------
 
 # DBTITLE 1,Function Invocation from Functions File
-# MAGIC %run "../9.Includes/2.functions"
+# MAGIC %run "../09.Includes/2.functions"
 
 # COMMAND ----------
 
@@ -91,63 +91,6 @@ print(f"NUMBER OF RECORDS TO BE PROCESSED: {validate_constructors_df.count()}")
 
 # COMMAND ----------
 
+# DBTITLE 1,Exit Notebook with Constructors Loaded Confirmation
 dbutils.notebook.exit("CONSTRUCTORS LOADED IN PROCESSED CONTAINER")
 
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC #### PERFORM AUDIT INFORMATION TO LOG CONSTRUCTORS LOAD
-
-# COMMAND ----------
-
-# DBTITLE 1,Process Constructors Data to Audit Log
-import time
-from datetime import datetime
-
-file_name = v_data_source.lower()
-run_datetime = datetime.now()
-batch_id = f"{run_datetime.strftime('%d-%m-%Y')}_{file_name}_processed"
-
-start_time = time.time()
-status = "Success"
-error_message = None
-
-try:
-    df = spark.read.csv(f"{raw_path}/constructors.json")
-    record_count = df.count()
-except Exception as e:
-    status = "Failure"
-    error_message = str(e)
-    record_count = 0
-
-end_time = time.time()
-duration = end_time - start_time
-user_email = spark.sql("SELECT current_user()").collect()[0][0]
-
-spark.sql(f"""
-  INSERT INTO formulaone_dev.bronze.audit_log
-  VALUES (
-    '{batch_id}',
-    'constructors_ingest_script',
-    {record_count},
-    '{user_email}',
-    TIMESTAMP('{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}'),
-    TIMESTAMP('{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(end_time))}'),
-    {duration},
-    '{status}',
-    {f"'{error_message.replace('\'', '')}'" if error_message else 'NULL'},
-    TIMESTAMP('{run_datetime.strftime('%Y-%m-%d %H:%M:%S')}')
-  )
-""")
-
-# COMMAND ----------
-
-# DBTITLE 1,Retrieve and Display Audit Log Data
-# MAGIC %sql
-# MAGIC -- TRUNCATE TABLE formulaone_dev.bronze.audit_log;
-# MAGIC SELECT * FROM formulaone_dev.bronze.audit_log;
-
-# COMMAND ----------
-
-# DBTITLE 1,Exit Notebook After Validating Record Count
-dbutils.notebook.exit(f"NUMBER OF RECORDS VALIDATED: {validate_constructors_df.count()}")

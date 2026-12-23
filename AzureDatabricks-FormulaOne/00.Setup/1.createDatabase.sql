@@ -4,126 +4,59 @@
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Remove Existing F1 ETL Database with Cascade
 DROP DATABASE IF EXISTS f1_etl CASCADE;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Initialize F1 ETL Database If Not Exists
 CREATE DATABASE IF NOT EXISTS f1_etl;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Delete Existing F1 Incremental Database If Present
 DROP DATABASE IF EXISTS f1_incremental CASCADE;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Create F1 Incremental Database if Not Exists
 CREATE DATABASE IF NOT EXISTS f1_incremental
 LOCATION "/mnt/formula1dbdevadls/incremental";
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Drop F1 Delta Database with Cascade If Exists
 DROP DATABASE IF EXISTS f1_delta CASCADE;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Create F1 Delta Database with Storage Location
 CREATE DATABASE IF NOT EXISTS f1_delta
 LOCATION "/mnt/formula1dbdevadls/deltalake/Transformation";
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Drop F1 Presentation Database If It Exists
 DROP DATABASE IF EXISTS f1_presentation CASCADE;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Create F1 Presentation Database If Absent
 CREATE DATABASE IF NOT EXISTS f1_presentation;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Drop F1 Processed Database If Present
 DROP DATABASE IF EXISTS f1_processed;
 
 -- COMMAND ----------
 
+-- DBTITLE 1,Create F1 Processed Database If It Does Not Exist
 CREATE DATABASE IF NOT EXISTS f1_processed;
 
 -- COMMAND ----------
 
--- MAGIC %md
--- MAGIC #### CREATE EXTERNAL LOCATION FOR BRONZE FOR UNITY CATALOG
-
--- COMMAND ----------
-
-CREATE EXTERNAL LOCATION IF NOT EXISTS formulaone_dev_adls_ext_bronze
-URL 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/bronze'
-WITH (STORAGE CREDENTIAL `formulaone-dev-adls-storage-credential`)
-
--- COMMAND ----------
-
--- MAGIC %md
--- MAGIC #### CHECK TO SEE IF `DRIVERS.JSON & RESULTS.JSON` ARE AVAILABLE IN THE BRONZE
-
--- COMMAND ----------
-
--- MAGIC %python
--- MAGIC %fs ls 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/bronze'
-
--- COMMAND ----------
-
--- MAGIC %md
--- MAGIC #### CREATE EXTERNAL LOCATION FOR SILVER
-
--- COMMAND ----------
-
-CREATE EXTERNAL LOCATION IF NOT EXISTS formulaone_dev_adls_ext_silver
-URL 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/silver'
-WITH (STORAGE CREDENTIAL `formulaone-dev-adls-storage-credential`)
-
--- COMMAND ----------
-
--- MAGIC %md
--- MAGIC #### CREATE EXTERNAL LOCATION FOR GOLD
-
--- COMMAND ----------
-
-CREATE EXTERNAL LOCATION IF NOT EXISTS formulaone_dev_adls_ext_gold
-URL 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/gold'
-WITH (STORAGE CREDENTIAL `formulaone-dev-adls-storage-credential`)
-
--- COMMAND ----------
-
--- MAGIC %md
--- MAGIC #### CREATE CATALOG FOR SCHEMA `BRONZE`, `SILVER`, `GOLD` 
-
--- COMMAND ----------
-
-CREATE CATALOG IF NOT EXISTS formulaone_dev;
-
--- COMMAND ----------
-
--- MAGIC %md
--- MAGIC #### CREATE SCHEMA `BRONZE`, `SILVER`, `GOLD`
-
--- COMMAND ----------
-
-CREATE SCHEMA IF NOT EXISTS formulaone_dev.bronze MANAGED LOCATION 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/bronze';
-CREATE SCHEMA IF NOT EXISTS formulaone_dev.silver MANAGED LOCATION 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/silver';
-CREATE SCHEMA IF NOT EXISTS formulaone_dev.gold MANAGED LOCATION 'abfss://f1uc@formula1dbdevadls.dfs.core.windows.net/gold';
-
--- COMMAND ----------
-
-DROP TABLE IF EXISTS formulaone_dev.bronze.audit_log;
-CREATE TABLE IF NOT EXISTS formulaone_dev.bronze.audit_log (
-  batch_id STRING,
-  script_name STRING,
-  record_count LONG,
-  user_email STRING,
-  start_time TIMESTAMP,
-  end_time TIMESTAMP,
-  duration_seconds DOUBLE,
-  status STRING,
-  error_message STRING,
-  run_date TIMESTAMP
-)
-
--- COMMAND ----------
-
+-- DBTITLE 1,Confirm Successful Execution of Database Creation Step
 -- MAGIC %python
 -- MAGIC dbutils.notebook.exit("DATABASE CREATION EXECUTED SUCCESSFULLY")
+

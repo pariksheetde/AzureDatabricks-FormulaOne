@@ -1,5 +1,6 @@
 # Databricks notebook source
-# MAGIC %run "../9.Includes/1.config"
+# DBTITLE 1,Execute Configuration Setup Script
+# MAGIC %run "../09.Includes/1.config"
 
 # COMMAND ----------
 
@@ -8,6 +9,7 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Set and Retrieve Data Source Parameter Widget
 dbutils.widgets.text("p_data_source", "")
 v_data_source = dbutils.widgets.get("p_data_source")
 
@@ -18,6 +20,7 @@ v_data_source = dbutils.widgets.get("p_data_source")
 
 # COMMAND ----------
 
+# DBTITLE 1,Set Widget and Retrieve File Date Parameter
 dbutils.widgets.text("p_file_date", "2021-04-18")
 v_file_date = dbutils.widgets.get("p_file_date")
 
@@ -28,6 +31,7 @@ v_file_date = dbutils.widgets.get("p_file_date")
 
 # COMMAND ----------
 
+# DBTITLE 1,Define Schema for Races Data Structure
 from pyspark.sql.types import StructField, StructType, StringType, IntegerType, FloatType, DoubleType, DateType
 
 races_schema = StructType(fields = 
@@ -49,12 +53,13 @@ races_schema = StructType(fields =
 
 # COMMAND ----------
 
+# DBTITLE 1,Load and Inspect Races Data with Schema and Record Coun ...
 races_df = spark.read \
 .option("header", True) \
 .schema(races_schema) \
 .csv(f"{raw_path}/incremental/{v_file_date}/races.csv")
 
-display(races_df)
+# display(races_df)
 races_df.printSchema()
 print(f"Number of Records Read {races_df.count()}")
 
@@ -65,12 +70,13 @@ print(f"Number of Records Read {races_df.count()}")
 
 # COMMAND ----------
 
+# DBTITLE 1,Select Key Columns from Races Dataframe for Analysis
 from pyspark.sql.functions import col, lit
 sel_races_df = races_df.select(
                                      col("race_id"), col("year"),col("round"), "circuitid", col("name"), 
                                      col("date"), col("time"), col("url")
                                     )
-display(sel_races_df)
+# display(sel_races_df)
 
 # COMMAND ----------
 
@@ -79,13 +85,14 @@ display(sel_races_df)
 
 # COMMAND ----------
 
+# DBTITLE 1,Refine Races Dataframe Columns and Add Metadata
 rename_races_df = sel_races_df.withColumnRenamed("circuitid", "circuit_id") \
 .withColumnRenamed("year", "race_year") \
 .drop(col("url")) \
 .withColumn("file_name", lit(v_data_source)) \
 .withColumn("file_date", lit(v_file_date))
 
-display(rename_races_df)
+# display(rename_races_df)
 
 # COMMAND ----------
 
@@ -94,10 +101,12 @@ display(rename_races_df)
 
 # COMMAND ----------
 
-# MAGIC %run "../9.Includes/2.functions"
+# DBTITLE 1,Run External Functions and Utilities Script
+# MAGIC %run "../09.Includes/2.functions"
 
 # COMMAND ----------
 
+# DBTITLE 1,Create Race Timestamp Column from Date and Time Fields
 # from pyspark.sql.functions import current_timestamp, lit, col, to_timestamp, concat
 
 # races_with_timestamp_df = ingest_dtm(rename_races_df).withColumn("race_timestamp", to_timestamp(concat(col("date"), lit(' '), col("time")), 'yyyy-MM-dd HH:mm:ss')) \
@@ -112,6 +121,7 @@ display(rename_races_df)
 
 # COMMAND ----------
 
+# DBTITLE 1,Save Races Dataframe Partitioned by Race Year
 # races_with_timestamp_df.write.mode("overwrite").partitionBy("race_year").parquet(f"{incremental_path}/races")
 
 # COMMAND ----------
@@ -121,6 +131,7 @@ display(rename_races_df)
 
 # COMMAND ----------
 
+# DBTITLE 1,Preview and Count Records in Races Dataframe
 # validate_races_df = spark.read \
 # .parquet(f"{incremental_path}/races")
 
@@ -135,18 +146,23 @@ display(rename_races_df)
 
 # COMMAND ----------
 
+# DBTITLE 1,Save Races Dataframe as Partitioned Parquet Table
 rename_races_df.write.mode("overwrite").partitionBy("race_year").format("parquet").saveAsTable("f1_incremental.races")
 
 # COMMAND ----------
 
+# DBTITLE 1,Load Full Races Dataset from Incremental Source
 # MAGIC %sql
-# MAGIC SELECT * from f1_incremental.races;
+# MAGIC SELECT *  from f1_incremental.races;
 
 # COMMAND ----------
 
+# DBTITLE 1,Count Total Records in Races Table
 # MAGIC %sql
 # MAGIC SELECT COUNT(*) as cnt FROM f1_incremental.races;
 
 # COMMAND ----------
 
+# DBTITLE 1,Exit Notebook Confirming Incremental Race Data Load Com ...
 dbutils.notebook.exit("INCREMENTAL LOAD FOR RACES HAS BEEN LOADED SUCCESSFULLY")
+

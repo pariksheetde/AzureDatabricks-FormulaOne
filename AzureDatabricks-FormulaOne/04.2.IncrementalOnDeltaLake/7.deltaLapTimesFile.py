@@ -1,5 +1,6 @@
 # Databricks notebook source
-# MAGIC %run "../9.Includes/1.config"
+# DBTITLE 1,Load Configuration Script for Notebook Setup
+# MAGIC %run "../09.Includes/1.config"
 
 # COMMAND ----------
 
@@ -8,6 +9,7 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Get and Print Data Source Widget Value
 dbutils.widgets.text("p_data_source", "")
 v_data_source = dbutils.widgets.get("p_data_source")
 print(v_data_source)
@@ -19,6 +21,7 @@ print(v_data_source)
 
 # COMMAND ----------
 
+# DBTITLE 1,Set And Retrieve File Date Widget Parameter
 dbutils.widgets.text("p_file_date", "")
 v_file_date = dbutils.widgets.get("p_file_date")
 print(v_file_date)
@@ -30,6 +33,7 @@ print(v_file_date)
 
 # COMMAND ----------
 
+# DBTITLE 1,Define Spark Schema for Race Lap Data Structure
 from pyspark.sql.types import StructField, StructType, StringType, IntegerType, FloatType, DoubleType
 
 laps_schema = StructType(fields = 
@@ -49,11 +53,12 @@ laps_schema = StructType(fields =
 
 # COMMAND ----------
 
+# DBTITLE 1,Load and Inspect Lap Times Data from Incremental Folder
 lap_times_df = spark.read \
 .schema(laps_schema) \
 .csv(f"{raw_path}/incremental/{v_file_date}/lap_times/lap_times_*")
 
-display(lap_times_df)
+# display(lap_times_df)
 lap_times_df.printSchema()
 print(f"Number of Records Read {lap_times_df.count()}")
 
@@ -66,10 +71,12 @@ print(raw_path)
 
 # COMMAND ----------
 
-# MAGIC %run "../9.Includes/2.functions"
+# DBTITLE 1,Execute Functions Script for Utility Definitions
+# MAGIC %run "../09.Includes/2.functions"
 
 # COMMAND ----------
 
+# DBTITLE 1,Rename Lap Times Columns and Add Source Metadata
 from pyspark.sql.functions import col, current_timestamp, lit, concat
 
 lap_times_renamed_df = ingest_dtm(lap_times_df) \
@@ -78,7 +85,7 @@ lap_times_renamed_df = ingest_dtm(lap_times_df) \
 .withColumn("file_name", lit(v_data_source)) \
 .withColumn("file_date", lit(v_file_date))
 
-display(lap_times_renamed_df)
+# display(lap_times_renamed_df)
 
 # COMMAND ----------
 
@@ -87,21 +94,19 @@ display(lap_times_renamed_df)
 
 # COMMAND ----------
 
-# lap_times_renamed_df.write.mode("append").partitionBy("race_id").parquet(f"{incremental_path}/lap_times")
-
-# COMMAND ----------
-
 # MAGIC %md
 # MAGIC #### READ THE DATA WE WROTE TO DATALAKE BACK INTO A DATAFRAME TO PROVE THE WRITE WORKED
 
 # COMMAND ----------
 
-# validate_lap_times_df = spark.read \
-# .parquet(f"{incremental_path}/lap_times")
-
-# display(validate_lap_times_df)
-# validate_lap_times_df.printSchema()
-# print(f"Number of Records Read {validate_lap_times_df.count()}")
+# DBTITLE 1,Read and Display Lap Times Data with Schema and Count
+# MAGIC %skip
+# MAGIC validate_lap_times_df = spark.read \
+# MAGIC .parquet(f"{incremental_path}/lap_times")
+# MAGIC
+# MAGIC display(validate_lap_times_df)
+# MAGIC validate_lap_times_df.printSchema()
+# MAGIC print(f"Number of Records Read {validate_lap_times_df.count()}")
 
 # COMMAND ----------
 
@@ -110,22 +115,27 @@ display(lap_times_renamed_df)
 
 # COMMAND ----------
 
+# DBTITLE 1,Select and Validate Final Lap Times Dataframe Columns
 validate_final_lap_times_df = lap_times_renamed_df.select(col("driver_id"), col("lap"), col("position"), col("time"), col("milliseconds"),
                                                           col("load_ts"), col("file_name"), col("file_date"), col("race_id"))
 
 # COMMAND ----------
 
+# DBTITLE 1,Set Dynamic Partition Overwrite Mode in Spark Configura ...
 # spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
 
 # COMMAND ----------
 
-# if (spark._jsparkSession.catalog().tableExists("f1_incremental.lap_times")):
-#   validate_final_lap_times_df.write.mode("overwrite").insertInto("f1_incremental.lap_times")
-# else:
-#   validate_final_lap_times_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.lap_times")
+# DBTITLE 1,Write or Overwrite Lap Times Table with Partitioning Lo ...
+# MAGIC %skip
+# MAGIC if (spark._jsparkSession.catalog().tableExists("f1_incremental.lap_times")):
+# MAGIC   validate_final_lap_times_df.write.mode("overwrite").insertInto("f1_incremental.lap_times")
+# MAGIC else:
+# MAGIC   validate_final_lap_times_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.lap_times")
 
 # COMMAND ----------
 
+# DBTITLE 1,Merge and Update Lap Times Data into Delta Table
 from delta.tables import DeltaTable
 spark.conf.set("spark.databricks.optimizer.dynamicPartitionPruning", "true")
 
@@ -142,16 +152,7 @@ else:
 
 # COMMAND ----------
 
-# %sql
-# SELECT
-# race_id
-# ,COUNT(*) as cnt FROM 
-# f1_delta.lap_times
-# GROUP BY race_id
-# ORDER BY race_id DESC;
-
-# COMMAND ----------
-
+# DBTITLE 1,Group Lap Times by File Date with Count Aggregation
 # MAGIC %sql
 # MAGIC SELECT
 # MAGIC file_date,
@@ -162,4 +163,6 @@ else:
 
 # COMMAND ----------
 
+# DBTITLE 1,Confirm Successful Completion of Incremental Lap Times  ...
 dbutils.notebook.exit("INCREMENTAL LOAD FOR LAP TIMES HAS BEEN LOADED SUCCESSFULLY")
+

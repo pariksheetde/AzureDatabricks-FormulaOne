@@ -39,6 +39,14 @@ def mount_adls(container_name):
 
 # COMMAND ----------
 
+# DBTITLE 1,List Databricks Clusters with Security and Spark Detail ...
+from databricks.sdk import WorkspaceClient
+
+for c in WorkspaceClient().clusters.list():
+    print(c.cluster_name, "|", c.data_security_mode, "|", c.single_user_name, "|", c.spark_version)
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC #### MOUNT RAW CONTAINER
 
@@ -75,6 +83,7 @@ dbutils.fs.ls("/mnt/formula1dbdevadls/processed")
 
 # COMMAND ----------
 
+# DBTITLE 1,Unmount and Remount ADLS Presentation Container with Li ...
 try:
     dbutils.fs.unmount("/mnt/formula1dbdevadls/presentation")
 except Exception:
@@ -89,6 +98,7 @@ dbutils.fs.ls("/mnt/formula1dbdevadls/presentation")
 
 # COMMAND ----------
 
+# DBTITLE 1,Unmount Existing ADLS Mount and Remount Incremental Dat ...
 try:
     dbutils.fs.unmount("/mnt/formula1dbdevadls/incremental")
 except Exception:
@@ -104,6 +114,7 @@ dbutils.fs.ls("/mnt/formula1dbdevadls/incremental")
 
 # COMMAND ----------
 
+# DBTITLE 1,Unmount Existing ADLS Mount and Remount Deltalake Stora ...
 try:
     dbutils.fs.unmount("/mnt/formula1dbdevadls/deltalake")
 except Exception:
@@ -113,4 +124,6 @@ dbutils.fs.ls("/mnt/formula1dbdevadls/deltalake")
 
 # COMMAND ----------
 
+# DBTITLE 1,Confirm Successful Completion of ADLS Mounting Process
 dbutils.notebook.exit("MOUNTING OF ADLS COMPLETED SUCCESSFULLY")
+

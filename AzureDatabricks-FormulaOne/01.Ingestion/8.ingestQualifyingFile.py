@@ -1,6 +1,6 @@
 # Databricks notebook source
 # DBTITLE 1,Run Config File for Notebook
-# MAGIC %run "../9.Includes/1.config"
+# MAGIC %run "../09.Includes/1.config"
 
 # COMMAND ----------
 
@@ -62,7 +62,7 @@ print(raw_path)
 # COMMAND ----------
 
 # DBTITLE 1,Run Functions from Includes Folder
-# MAGIC %run "../9.Includes/2.functions"
+# MAGIC %run "../09.Includes/2.functions"
 
 # COMMAND ----------
 
@@ -105,62 +105,6 @@ print(f"NUMBER OF RECORDS TO BE PROCESSED: {validate_qualifying_df.count()}")
 
 # COMMAND ----------
 
+# DBTITLE 1,Exit Notebook with Qualifying Data Load Confirmation
 dbutils.notebook.exit("QUALIFYING LOADED IN PROCESSED CONTAINER")
 
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC #### PERFORM AUDIT INFORMATION TO LOG QUALIFYING LOAD
-
-# COMMAND ----------
-
-# DBTITLE 1,Process Qualifying Data Ingestion With Audit Log
-import time
-from datetime import datetime
-
-file_name = v_data_source.lower()
-run_datetime = datetime.now()
-batch_id = f"{run_datetime.strftime('%d-%m-%Y')}_{file_name}_processed"
-
-start_time = time.time()
-status = "Success"
-error_message = None
-
-try:
-    df = spark.read.option("multiLine", True).json(f"{raw_path}/qualifying")
-    record_count = df.count()
-except Exception as e:
-    status = "Failure"
-    error_message = str(e)
-    record_count = 0
-
-end_time = time.time()
-duration = end_time - start_time
-user_email = spark.sql("SELECT current_user()").collect()[0][0]
-
-spark.sql(f"""
-  INSERT INTO formulaone_dev.bronze.audit_log
-  VALUES (
-    '{batch_id}',
-    'qualifying_ingest_script',
-    {record_count},
-    '{user_email}',
-    TIMESTAMP('{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}'),
-    TIMESTAMP('{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(end_time))}'),
-    {duration},
-    '{status}',
-    {f"'{error_message.replace('\'', '')}'" if error_message else 'NULL'},
-    TIMESTAMP('{run_datetime.strftime('%Y-%m-%d %H:%M:%S')}')
-  )
-""")
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC -- TRUNCATE TABLE formulaone_dev.bronze.audit_log;
-# MAGIC SELECT * FROM formulaone_dev.bronze.audit_log ORDER BY run_date DESC;
-
-# COMMAND ----------
-
-# DBTITLE 1,Exit Validation Summary
-dbutils.notebook.exit(f"NUMBER OF RECORDS VALIDATED: {validate_qualifying_df.count()}")
