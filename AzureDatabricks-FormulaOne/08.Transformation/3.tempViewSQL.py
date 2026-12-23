@@ -59,7 +59,3 @@ ORDER BY race_year desc""")
 # DBTITLE 1,Send Successful Execution Signal to Caller Notebook
 dbutils.notebook.exit("EXECUTED SUCCESSFULLY")
 
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC #### GLOBAL TEMP VIEW CAN BE EXECUTED FROM OTHER NOTEBOOK

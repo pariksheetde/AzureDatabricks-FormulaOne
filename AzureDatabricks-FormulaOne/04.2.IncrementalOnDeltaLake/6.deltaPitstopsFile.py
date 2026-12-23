@@ -102,6 +102,7 @@ print(f"Number of records {pit_stops_renamed_df.count()}")
 
 # COMMAND ----------
 
+# DBTITLE 1,Save Pit Stops DataFrame to Partitioned Parquet Files
 # pit_stops_renamed_df.write.mode("append").partitionBy("race_id").parquet(f"{incremental_path}/pit_stops")
 
 # COMMAND ----------
@@ -111,12 +112,14 @@ print(f"Number of records {pit_stops_renamed_df.count()}")
 
 # COMMAND ----------
 
-# validate_pit_stops_df = spark.read \
-# .parquet(f"{incremental_path}/pit_stops")
-
-# display(validate_pit_stops_df)
-# validate_pit_stops_df.printSchema()
-# print(f"Number of Records Read {validate_pit_stops_df.count()}")
+# DBTITLE 1,Read and Inspect Pit Stops Data with Schema and Count
+# MAGIC %skip
+# MAGIC validate_pit_stops_df = spark.read \
+# MAGIC .parquet(f"{incremental_path}/pit_stops")
+# MAGIC
+# MAGIC display(validate_pit_stops_df)
+# MAGIC validate_pit_stops_df.printSchema()
+# MAGIC print(f"Number of Records Read {validate_pit_stops_df.count()}")
 
 # COMMAND ----------
 
@@ -136,10 +139,12 @@ sel_validate_pit_stops_df = pit_stops_renamed_df.select(col("driver_id"), col("d
 
 # COMMAND ----------
 
-# if (spark._jsparkSession.catalog().tableExists("f1_incremental.pit_stops")):
-#   sel_validate_pit_stops_df.write.mode("overwrite").insertInto("f1_incremental.pit_stops")
-# else:
-#   sel_validate_pit_stops_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.pit_stops")
+# DBTITLE 1,Write or Overwrite Pit Stops Data in Incremental Table
+# MAGIC %skip
+# MAGIC if (spark._jsparkSession.catalog().tableExists("f1_incremental.pit_stops")):
+# MAGIC   sel_validate_pit_stops_df.write.mode("overwrite").insertInto("f1_incremental.pit_stops")
+# MAGIC else:
+# MAGIC   sel_validate_pit_stops_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.pit_stops")
 
 # COMMAND ----------
 
@@ -157,16 +162,6 @@ if (spark._jsparkSession.catalog().tableExists("f1_delta.pit_stops")):
   .execute()
 else:
   sel_validate_pit_stops_df.write.mode("overwrite").partitionBy("race_id").format("delta").saveAsTable("f1_delta.pit_stops")
-
-# COMMAND ----------
-
-# %sql
-# SELECT
-# race_id
-# ,COUNT(race_id) as cnt
-# FROM f1_delta.pit_stops
-# GROUP BY race_id
-# ORDER BY race_id DESC;
 
 # COMMAND ----------
 
@@ -190,3 +185,4 @@ else:
 
 # DBTITLE 1,Confirm Successful Incremental Load for Pit Stops Data
 dbutils.notebook.exit("INCREMENTAL LOAD FOR PIT STOPS HAS BEEN LOADED SUCCESSFULLY")
+

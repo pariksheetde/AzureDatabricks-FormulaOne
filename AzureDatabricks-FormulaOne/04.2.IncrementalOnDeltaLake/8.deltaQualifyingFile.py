@@ -102,21 +102,19 @@ qualifying_renamed_df = ingest_dtm(qualifying_df) \
 
 # COMMAND ----------
 
-# qualifying_renamed_df.write.mode("append").partitionBy("race_id").parquet(f"{incremental_path}/qualifying")
-
-# COMMAND ----------
-
 # MAGIC %md
 # MAGIC #### READ THE DATA WE WROTE TO DATALAKE BACK INTO A DATAFRAME TO PROVE THE WRITE WORKED
 
 # COMMAND ----------
 
-# validate_qualifying_df = spark.read \
-# .parquet(f"{incremental_path}/qualifying")
-
-# display(validate_qualifying_df)
-# validate_qualifying_df.printSchema()
-# print(f"Number of Records Read {validate_qualifying_df.count()}")
+# DBTITLE 1,Read and Inspect Qualifying Data From Incremental Path
+# MAGIC %skip
+# MAGIC validate_qualifying_df = spark.read \
+# MAGIC .parquet(f"{incremental_path}/qualifying")
+# MAGIC
+# MAGIC display(validate_qualifying_df)
+# MAGIC validate_qualifying_df.printSchema()
+# MAGIC print(f"Number of Records Read {validate_qualifying_df.count()}")
 
 # COMMAND ----------
 
@@ -128,14 +126,17 @@ qualifying_final_df = qualifying_renamed_df.select(col("constructor_id"), col("d
 
 # COMMAND ----------
 
+# DBTITLE 1,Configure Spark Dynamic Partition Overwrite Mode
 # spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
 
 # COMMAND ----------
 
-# if (spark._jsparkSession.catalog().tableExists("f1_incremental.qualifying")):
-#   qualifying_final_df.write.mode("overwrite").insertInto("f1_incremental.qualifying")
-# else:
-#   qualifying_final_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.qualifying")
+# DBTITLE 1,Write or Overwrite Qualifying Data into Incremental Tab ...
+# MAGIC %skip
+# MAGIC if (spark._jsparkSession.catalog().tableExists("f1_incremental.qualifying")):
+# MAGIC   qualifying_final_df.write.mode("overwrite").insertInto("f1_incremental.qualifying")
+# MAGIC else:
+# MAGIC   qualifying_final_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.qualifying")
 
 # COMMAND ----------
 
@@ -156,16 +157,6 @@ else:
 
 # COMMAND ----------
 
-# %sql
-# SELECT 
-# race_id
-# ,COUNT(*) as cnt 
-# FROM f1_delta.qualifying
-# GROUP BY race_id
-# ORDER BY race_id DESC;
-
-# COMMAND ----------
-
 # DBTITLE 1,Count Qualifying Records Grouped by File Date
 # MAGIC %sql
 # MAGIC SELECT 
@@ -178,3 +169,4 @@ else:
 
 # DBTITLE 1,Exit Notebook with Incremental Load Success Message
 dbutils.notebook.exit("INCREMENTAL LOAD FOR QUALIFYING HAS BEEN LOADED SUCCESSFULLY")
+

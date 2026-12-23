@@ -94,21 +94,19 @@ lap_times_renamed_df = ingest_dtm(lap_times_df) \
 
 # COMMAND ----------
 
-# lap_times_renamed_df.write.mode("append").partitionBy("race_id").parquet(f"{incremental_path}/lap_times")
-
-# COMMAND ----------
-
 # MAGIC %md
 # MAGIC #### READ THE DATA WE WROTE TO DATALAKE BACK INTO A DATAFRAME TO PROVE THE WRITE WORKED
 
 # COMMAND ----------
 
-# validate_lap_times_df = spark.read \
-# .parquet(f"{incremental_path}/lap_times")
-
-# display(validate_lap_times_df)
-# validate_lap_times_df.printSchema()
-# print(f"Number of Records Read {validate_lap_times_df.count()}")
+# DBTITLE 1,Read and Display Lap Times Data with Schema and Count
+# MAGIC %skip
+# MAGIC validate_lap_times_df = spark.read \
+# MAGIC .parquet(f"{incremental_path}/lap_times")
+# MAGIC
+# MAGIC display(validate_lap_times_df)
+# MAGIC validate_lap_times_df.printSchema()
+# MAGIC print(f"Number of Records Read {validate_lap_times_df.count()}")
 
 # COMMAND ----------
 
@@ -123,14 +121,17 @@ validate_final_lap_times_df = lap_times_renamed_df.select(col("driver_id"), col(
 
 # COMMAND ----------
 
+# DBTITLE 1,Set Dynamic Partition Overwrite Mode in Spark Configura ...
 # spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
 
 # COMMAND ----------
 
-# if (spark._jsparkSession.catalog().tableExists("f1_incremental.lap_times")):
-#   validate_final_lap_times_df.write.mode("overwrite").insertInto("f1_incremental.lap_times")
-# else:
-#   validate_final_lap_times_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.lap_times")
+# DBTITLE 1,Write or Overwrite Lap Times Table with Partitioning Lo ...
+# MAGIC %skip
+# MAGIC if (spark._jsparkSession.catalog().tableExists("f1_incremental.lap_times")):
+# MAGIC   validate_final_lap_times_df.write.mode("overwrite").insertInto("f1_incremental.lap_times")
+# MAGIC else:
+# MAGIC   validate_final_lap_times_df.write.mode("overwrite").partitionBy("race_id").format("parquet").saveAsTable("f1_incremental.lap_times")
 
 # COMMAND ----------
 
@@ -151,16 +152,6 @@ else:
 
 # COMMAND ----------
 
-# %sql
-# SELECT
-# race_id
-# ,COUNT(*) as cnt FROM 
-# f1_delta.lap_times
-# GROUP BY race_id
-# ORDER BY race_id DESC;
-
-# COMMAND ----------
-
 # DBTITLE 1,Group Lap Times by File Date with Count Aggregation
 # MAGIC %sql
 # MAGIC SELECT
@@ -172,4 +163,6 @@ else:
 
 # COMMAND ----------
 
+# DBTITLE 1,Confirm Successful Completion of Incremental Lap Times  ...
 dbutils.notebook.exit("INCREMENTAL LOAD FOR LAP TIMES HAS BEEN LOADED SUCCESSFULLY")
+

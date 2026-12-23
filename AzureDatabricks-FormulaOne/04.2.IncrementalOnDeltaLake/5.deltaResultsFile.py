@@ -146,19 +146,21 @@ results_deduped_df = results_final_df.dropDuplicates(["race_id", "driver_id"])
 
 # COMMAND ----------
 
-# from delta.tables import DeltaTable
-# spark.conf.set("spark.databricks.optimizer.dynamicPartitionPruning", "true")
-
-# if (spark._jsparkSession.catalog().tableExists("f1_delta.results")):
-#   deltaTable = DeltaTable.forPath(spark, "/mnt/formula1dbdevadls/deltalake/Transformation/results")
-#   deltaTable.alias("tgt").merge(
-#     results_deduped_df.alias("src"),
-#     "tgt.result_Id = src.result_id AND tgt.race_id = src.race_id") \
-#   .whenMatchedUpdateAll() \
-#   .whenNotMatchedInsertAll() \
-#   .execute()
-# else:
-#   results_deduped_df.write.mode("overwrite").partitionBy("race_id").format("delta").saveAsTable("f1_delta.results")
+# DBTITLE 1,Merge or Overwrite Results Data into Delta Table with P ...
+# MAGIC %skip
+# MAGIC from delta.tables import DeltaTable
+# MAGIC spark.conf.set("spark.databricks.optimizer.dynamicPartitionPruning", "true")
+# MAGIC
+# MAGIC if (spark._jsparkSession.catalog().tableExists("f1_delta.results")):
+# MAGIC   deltaTable = DeltaTable.forPath(spark, "/mnt/formula1dbdevadls/deltalake/Transformation/results")
+# MAGIC   deltaTable.alias("tgt").merge(
+# MAGIC     results_deduped_df.alias("src"),
+# MAGIC     "tgt.result_Id = src.result_id AND tgt.race_id = src.race_id") \
+# MAGIC   .whenMatchedUpdateAll() \
+# MAGIC   .whenNotMatchedInsertAll() \
+# MAGIC   .execute()
+# MAGIC else:
+# MAGIC   results_deduped_df.write.mode("overwrite").partitionBy("race_id").format("delta").saveAsTable("f1_delta.results")
 
 # COMMAND ----------
 
@@ -179,12 +181,15 @@ else:
 
 # COMMAND ----------
 
-# for race_id_list in results_final_df.select("race_id").distinct().collect():
-#   if (spark._jsparkSession.catalog().tableExists("f1_delta.results")):
-#     spark.sql(f"ALTER TABLE f1_incremental.results DROP IF EXISTS PARTITION (race_id = {race_id_list.race_id})")
+# DBTITLE 1,Drop Existing Partitions for Race IDs in Incremental Re ...
+# MAGIC %skip
+# MAGIC for race_id_list in results_final_df.select("race_id").distinct().collect():
+# MAGIC   if (spark._jsparkSession.catalog().tableExists("f1_delta.results")):
+# MAGIC     spark.sql(f"ALTER TABLE f1_incremental.results DROP IF EXISTS PARTITION (race_id = {race_id_list.race_id})")
 
 # COMMAND ----------
 
+# DBTITLE 1,Append Partitioned Results Data to Incremental Parquet  ...
 # results_final_df.write.mode("append").partitionBy("race_id").parquet(f"{incremental_path}/results")
 
 # COMMAND ----------
@@ -194,12 +199,14 @@ else:
 
 # COMMAND ----------
 
-# validate_drivers_df = spark.read \
-# .parquet(f"{incremental_path}/results")
-
-# display(validate_drivers_df)
-# validate_drivers_df.printSchema()
-# print(f"Number of Records Read {validate_drivers_df.count()}")
+# DBTITLE 1,Load and Inspect Incremental Results Dataframe
+# MAGIC %skip
+# MAGIC validate_drivers_df = spark.read \
+# MAGIC .parquet(f"{incremental_path}/results")
+# MAGIC
+# MAGIC display(validate_drivers_df)
+# MAGIC validate_drivers_df.printSchema()
+# MAGIC print(f"Number of Records Read {validate_drivers_df.count()}")
 
 # COMMAND ----------
 
@@ -208,6 +215,7 @@ else:
 
 # COMMAND ----------
 
+# DBTITLE 1,Count Total Records in Results Table Using SQL Query
 # %sql
 # SELECT COUNT(*) AS CNT FROM f1_delta.results;
 
@@ -235,3 +243,4 @@ else:
 
 # DBTITLE 1,Send Success Status for Incremental Results Load
 dbutils.notebook.exit("INCREMENTAL LOAD FOR RESULTS HAS BEEN LOADED SUCCESSFULLY")
+
